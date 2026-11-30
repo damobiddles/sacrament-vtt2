@@ -340,7 +340,8 @@
     if (r && !resumableRoll(r)) { D.clear(); return; }
     var button = Array.prototype.find.call(document.querySelectorAll('#stripControls [data-do=effort], #panel [data-do=monsterEffort], #panel [data-do=effort]'), function (b) { return b.dataset.roll === id && !b.disabled; });
     var push = !button && document.querySelector('#panel [data-do=push][data-roll="' + id + '"]:not([disabled])');
-    D.action(button ? {label: 'Roll damage', run: function () { button.click(); }} : null, push ? { label: 'Push: act again' + (S.horror && S.horror.cur < S.horror.max ? ' (+1 Horror)' : ''), run: function () { push.click(); } } : null);
+    /* a plain check at an obstacle waits for its Effort, not damage (2026-11-30) */
+    D.action(button ? {label: r && !r.attack && !r.isAttack ? 'Roll Effort' : 'Roll damage', run: function () { button.click(); }} : null, push ? { label: 'Push: act again' + (S.horror && S.horror.cur < S.horror.max ? ' (+1 Horror)' : ''), run: function () { push.click(); } } : null);
   }
   /* ---------- the character sheet: a full-screen panel over the table. The table keeps running and stays connected underneath; closing the sheet returns straight to play. ---------- */
   var sheetView = null;

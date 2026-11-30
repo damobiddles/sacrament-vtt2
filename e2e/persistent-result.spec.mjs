@@ -22,3 +22,14 @@ test('reduced motion keeps a readable miss until Continue; Push is offered on th
  await expect(p.locator('#dice .reveal-action')).toHaveText('Continue');if(await p.locator('#panel [data-do=push]:not([disabled])').count())await expect(p.locator('#dice .reveal-alt')).toContainText('Push: act again');await p.locator('#dice .reveal-action').click();await expect(p.locator('#dice .reveal-result')).toHaveCount(0);
  await expect(p.locator('#feed')).toContainText('MISS');expect(p.errors).toEqual([]);
 });
+/* Weekly bug hunt, 30 Nov: a successful plain check at an obstacle left only Continue on its card, while its Effort waited down in the strip.
+   Like a hit, the card now waits for the next step and its button rolls the Effort, which goes onto the obstacle by itself (the owner, 2026-11-23). */
+test('a successful check at an obstacle waits on its card for the Effort, and the card rolls it onto the obstacle',async({browser})=>{
+ const {gm,p}=await setup(browser);
+ await p.locator('#cards .c',{hasText:'Sealed Gate'}).first().click();await p.locator('#strip input[data-phys]').fill('16');await p.locator('#strip [data-do=check][data-stat=STR]').click();await saved(p);
+ const reveal=p.locator('#dice .reveal-result');await expect(reveal).toContainText('SUCCESS');
+ const roll=reveal.getByRole('button',{name:'Roll Effort',exact:true});await expect(roll).toBeVisible();await expect(reveal.locator('.reveal-action',{hasText:'Continue'})).toHaveCount(0);
+ await roll.click();await saved(p);await expect(reveal).toHaveCount(0);
+ const s=await state(p),r=s.rolls.at(-1),gate=Object.values(s.cards).find(c=>c.name==='The Sealed Gate');
+ expect(r.applied).toBeTruthy();expect(r.effort.cat).toBe('basic');expect(gate.progress.cur).toBe(r.effort.total);expect(p.errors.concat(gm.errors)).toEqual([]);
+});
