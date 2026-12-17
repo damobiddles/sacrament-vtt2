@@ -621,6 +621,8 @@ function pushBlock(s, r, override = false) {
 const turnKey = (s) => s.table.scene + ':' + s.table.round + ':' + s.table.idx;
 /* A new roll for a hero: if they have just pushed, this is their second action. */
 function takeAction(ch, roll) { if (ch.pushPending) { roll.fromPush = true; ch.pushPending = false; } }
+/* a player who rolls after saying I'm done is acting again: their turn opens again, so the GM is not told they have finished (the owner, 2026-12-17) */
+function reopenTurn(s, ch) { if (s.table.done && s.table.done === turnKey(s) && s.table.order[s.table.idx] === ch.cardId) s.table.done = null; }
 
 /* Known catalogue healing is resolved atomically, with the same server-owned dice as attacks.
    Usage belongs to the recipient and source, so changing caster or carrying duplicate books cannot bypass a rest limit. */
@@ -640,7 +642,7 @@ function useHealing(s, c, a, ctx, ch, u, selected) {
     roll = { id: nid(s, 'r'), by: isGM(a) ? 'gm' : a.pid, charId: ch.id, charName: ch.name, stat: u.stat, check: chk, adjWhy: adjWhy(chk, sh), manual,
       targetCardId: target.id, effort: null, applied: null, void: false, at: ctx.now, item: u.name, nonDamage: true, isAttack: false,
       use: { index: c.index, gearKey: c.gearKey, spellId: c.spellId || null }, healingResolved: true, healingAttempt: true };
-    takeAction(ch, roll); s.rolls[roll.id] = roll; s.rollOrder.push(roll.id); while (s.rollOrder.length > LIMITS.rolls) delete s.rolls[s.rollOrder.shift()];
+    takeAction(ch, roll); reopenTurn(s, ch); s.rolls[roll.id] = roll; s.rollOrder.push(roll.id); while (s.rollOrder.length > LIMITS.rolls) delete s.rolls[s.rollOrder.shift()];
     recapCheck(s, ctx, ch, chk); out.rollId = roll.id;
     L(s, a, ctx, ch.name + ' uses ' + u.name + ' on ' + target.name + ' · ' + R.sayCheck(chk, u.stat) + tb.text, { kind: 'roll', private: privateLine, rollId: roll.id, dice: diceOf(manual, 20, n), tally: checkTally(chk, u.stat, ch.stats[u.stat], [[tb.n, tb.from || 'bonus']]) });
     natOne(s, a, ctx, ch, chk, roll, isMagic(u));
@@ -939,7 +941,7 @@ const HANDLERS = {
     const pe = pathEasy(s, ch, c, adj), tb = takeBonus(ch), sh = takeShaken(ch, pe.adj), chk = R.check({ d20, stat: ch.stats[c.stat], bonus: tb.n, target: s.table.target, adj: sh.adj, settings: s.settings }); tb.text += pe.text + sh.text;
     const roll = { id: nid(s, 'r'), by: isGM(a) ? 'gm' : a.pid, charId: ch.id, charName: ch.name, stat: c.stat, check: chk, adjWhy: adjWhy(chk, pe, sh), isAttack: c.attack === true, cat: c.attack === true || isObstacle(s.cards[target]) ? 'basic' : undefined,   /* an attack without an item, or a plain check at an obstacle, is bare hands or wits: Basic (the owner, 2026-11-16 and 2026-11-23) */
       criticalRule: 'extra', pushContext: turnKey(s), sceneId: s.table.scene, manual, targetCardId: target, effort: null, applied: null, void: false, at: ctx.now };
-    takeAction(ch, roll); s.rolls[roll.id] = roll; s.rollOrder.push(roll.id); while (s.rollOrder.length > LIMITS.rolls) delete s.rolls[s.rollOrder.shift()];
+    takeAction(ch, roll); reopenTurn(s, ch); s.rolls[roll.id] = roll; s.rollOrder.push(roll.id); while (s.rollOrder.length > LIMITS.rolls) delete s.rolls[s.rollOrder.shift()];
     recapCheck(s, ctx, ch, chk);
     const tc = target && s.cards[target];
     L(s, a, ctx, ch.name + ' · ' + R.sayCheck(chk, c.stat) + tb.text + (tc ? ' (' + tc.name + ')' : '') + (manual ? ' [physical die]' : ''), { kind: 'roll', private: !!(tc && !isPublic(s, tc)), rollId: roll.id, dice: diceOf(manual, 20, d20), tally: checkTally(chk, c.stat, ch.stats[c.stat], [[tb.n, tb.from || 'bonus']]) });
@@ -977,7 +979,7 @@ const HANDLERS = {
       if (area) { roll.area = true; roll.targetCardIds = area.map(x => x.id); roll.targetCardId = area[0].id; }
       if (area || sceneFx) { roll.limited = !!sceneFx; roll.sceneId = s.table.scene; roll.sceneEpoch = s.scenes[s.table.scene].powerEpoch || 0; }
       if (sceneFx) sceneFx.roll = roll.id;
-      takeAction(ch, roll); s.rolls[roll.id] = roll; s.rollOrder.push(roll.id); while (s.rollOrder.length > LIMITS.rolls) delete s.rolls[s.rollOrder.shift()];
+      takeAction(ch, roll); reopenTurn(s, ch); s.rolls[roll.id] = roll; s.rollOrder.push(roll.id); while (s.rollOrder.length > LIMITS.rolls) delete s.rolls[s.rollOrder.shift()];
       recapCheck(s, ctx, ch, chk);
       L(s, a, ctx, ch.name + ' uses ' + u.name + ' · ' + R.sayCheck(chk, u.stat) + tb.text + (tc ? ' (' + tc.name + ')' : '') + (u.onPath ? ' (own path: 1 less Horror)' : '') + (manual ? ' [physical die]' : '') + tempts, { kind: 'roll', private: priv, effects: sceneFx ? [sceneFx] : [], rollId: roll.id, dice: diceOf(manual, 20, d20), tally: checkTally(chk, u.stat, ch.stats[u.stat], [[u.attackBonus || 0, u.name], [tb.n, tb.from || 'bonus']]) });
       if (u.cat) { roll.cat = u.cat; roll.weaponBonus = u.damageBonus || 0; }   /* the item's own kind of Effort: on a success the player rolls it as its own step ("Roll damage"), so the blow lands first and the damage after */
@@ -1337,6 +1339,9 @@ function advance(s, a, ctx, forceRound) {
   const from = { idx: s.table.idx, round: s.table.round }, effects = [], prev = !forceRound && s.cards[s.table.order[s.table.idx]];
   let to;
   if (forceRound || !s.table.order.length) to = { idx: 0, round: s.table.round + 1, newRound: true }; else to = R.nextTurn(s.table.order.length, s.table.idx, s.table.round);
+  /* a dead hero cannot act, so the turn passes over them (the owner, 2026-12-17); a new round still starts if the skip goes past the end of the order */
+  const deadAt = (i) => { const c = s.cards[s.table.order[i]]; return !!(c && c.dying && c.dying.dead); };
+  for (let n = 0; n < s.table.order.length && deadAt(to.idx); n++) { const step = R.nextTurn(s.table.order.length, to.idx, to.round); to = { idx: step.idx, round: step.round, newRound: to.newRound || step.newRound }; }
   Object.values(s.chars).forEach((ch) => { ch.pushPending = false; });   /* a second action not taken by the end of the turn is gone */
   s.table.idx = to.idx; s.table.round = to.round; effects.push({ t: 'turn', scene: s.table.scene, from, to: { idx: to.idx, round: to.round } });
   const ticked = [], alerts = [], dying = [];

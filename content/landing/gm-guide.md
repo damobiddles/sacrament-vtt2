@@ -69,7 +69,7 @@ Bandages make an Easy WIS Tend check on a dying target: success marks Stable; a 
 
 **Healing limits, in detail.** Each supported healing source works once per recipient between rests, across copies and casters. A recipient at 0 HP may receive the same source again. A full-health or ineligible target spends no charge. A failed check can spend a consumable charge without using the recipient's allowance. Healing never goes above maximum HP and never raises the dead.
 
-At 0 HP a hero is dying for **3 rounds**. Each new round removes one; zero means death. On their turn a dying hero may crawl away (a CON check, free) or pay 1 Horror to act anyway; the table charges it. The dead cannot act. A hit on an already dying hero removes a round; hitting a stable hero starts the 3 rounds again. Healing of at least 1 HP stands a living hero up and clears dying. Stable stops the countdown without healing.
+At 0 HP a hero is dying for **3 rounds**. Each new round removes one; zero means death. On their turn a dying hero may crawl away (a CON check, free) or pay 1 Horror to act anyway; the table charges it. The dead cannot act, and Next turn passes over them. A hit on an already dying hero removes a round; hitting a stable hero starts the 3 rounds again. Healing of at least 1 HP stands a living hero up and clears dying. Stable stops the countdown without healing.
 
 When the fiction allows it, press **Party rest** in Play. It heals living heroes 10 HP up to their maximum, refreshes healing allowances and lowers positive Horror by one d6, whatever the party's size. It does not raise dead heroes. Once the Horror has reached 21 this adventure there is no more rest: the button says so. The GM decides whether the location is safe and enough time has passed.
 
