@@ -140,7 +140,7 @@ function rollOutcome(s, e, a) {
   const names = r.attack ? attackerNames(s, r) : null;
   const result = { rollId: r.id, own: r.by === (gm ? 'gm' : a.pid), who: names ? gm ? names.gm : names.pub : r.charName,
     label: chk.success ? critical ? attack ? 'CRITICAL HIT' : 'CRITICAL SUCCESS' : attack ? 'HIT' : 'SUCCESS' : attack ? 'MISS' : 'FAILED CHECK',
-    success: chk.success, critical, pendingDamage: !!(attack && chk.success && !r.nonDamage && !r.effort && !r.applied), item: r.item || '', targetName: targets.map(c => c.name).slice(0, 3).join(', '), hiddenNumbers: hidden };
+    success: chk.success, critical, pendingDamage: !!((attack || (r.cat && !r.item && isObstacle(s.cards[r.targetCardId]))) && chk.success && !r.nonDamage && !r.effort && !r.applied), item: r.item || '', targetName: targets.map(c => c.name).slice(0, 3).join(', '), hiddenNumbers: hidden };
   if (!hidden) Object.assign(result, { d20: chk.d20, mod: chk.mod, total: chk.total, target: r.attack ? chk.defence : chk.target, versus: r.attack ? 'Defence' : 'Target', manual: !!r.manual,
     note: [(chk.adj === 'hard' ? 'Hard' : chk.adj === 'easy' ? 'Easy' : '') + (chk.adj !== 'normal' && r.adjWhy ? ' (' + r.adjWhy + ')' : ''), r.attack && chk.nat20 ? 'Natural 20: always hits.' : r.attack && chk.nat1 ? 'Natural 1: always misses.' : '', r.horrorCost ? 'Horror +' + r.horrorCost : ''].filter(Boolean).join('. ') });
   return result;
