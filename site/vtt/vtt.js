@@ -72,6 +72,8 @@
       /* The players have been moved to another scene: what was open (a roll, a selected card, a marked target) belonged to the old one, and a roll about a card they can no longer see would read as "not applied yet". */
       if (S && S.table && st.table && S.table.scene && st.table.scene && S.table.scene.id !== st.table.scene.id) { D.clear(); UI.roll = null; UI.readyAction = null; UI.attackChoice = null; UI.aim = {}; UI.working = null; if (UI.sel && !st.cards[UI.sel]) UI.sel = null; else if (!gm()) UI.sel = null; }
       var was = S && { mine: !gm() && myTurn(), round: S.table.round, idx: S.table.idx };
+      /* The turn has moved on: someone else's result card is put away, so the next hero's turn does not open under it. Your own card still waits for you. (2026-12-21) */
+      if (S && S.table && st.table && (S.table.round !== st.table.round || S.table.idx !== st.table.idx) && D.resultId() && !D.own()) D.clear();
       if (!S || st.v !== S.v) UI.lastActive = Date.now();   /* the table has changed: ask again soon */
       var blows = S ? hpMoves(S, st) : [], hz = S && S.horror && st.horror ? st.horror.cur - S.horror.cur : 0;
       var gutter = hz > 0 && st.horror.thresholds.some(function (t) { return S.horror.cur < t && st.horror.cur >= t; });
