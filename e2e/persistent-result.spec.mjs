@@ -33,3 +33,15 @@ test('a successful check at an obstacle waits on its card for the Effort, and th
  const s=await state(p),r=s.rolls.at(-1),gate=Object.values(s.cards).find(c=>c.name==='The Sealed Gate');
  expect(r.applied).toBeTruthy();expect(r.effort.cat).toBe('basic');expect(gate.progress.cur).toBe(r.effort.total);expect(p.errors.concat(gm.errors)).toEqual([]);
 });
+/* Weekly bug hunt, 21 Dec: another player's result card stayed on everyone else's screen, over the next hero's turn, until they pressed Continue.
+   It now goes when the turn moves on. Your own card still waits for you (a hit still waits for its damage). */
+test('another player\'s result card is put away when the turn moves on; the roller\'s own card still waits',async({browser})=>{
+ const gm=await newPage(browser),ann=await newPage(browser),bo=await newPage(browser),code=await makeTable(gm);
+ await joinTable(ann,code,'Ann');await claimHero(ann,'Thorne');await joinTable(bo,code,'Bo');await claimHero(bo,'Wisp');
+ await ann.locator('#strip input[data-phys]').fill('12');await ann.locator('#strip [data-do=check][data-stat=STR]').click();await saved(ann);
+ await expect(bo.locator('#dice .reveal-result')).toContainText('SUCCESS');await expect(gm.locator('#dice .reveal-result')).toContainText('SUCCESS');
+ await gm.locator('[data-do=endTurn]').first().click();await saved(gm);
+ await expect(bo.locator('#dice .reveal-result')).toHaveCount(0);await expect(gm.locator('#dice .reveal-result')).toHaveCount(0);
+ await expect(ann.locator('#dice .reveal-result')).toContainText('SUCCESS');
+ expect(gm.errors.concat(ann.errors,bo.errors)).toEqual([]);
+});

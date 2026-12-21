@@ -112,7 +112,7 @@
     if (!outcome || (result.pendingDamage && !outcome.pendingDamage)) { clear(); return; }
   }
   api = window.SacramentDice = {
-    show: show, clear: clear, action: action, sync: sync, resultId: function () { return result && result.rollId; },
+    show: show, clear: clear, action: action, sync: sync, resultId: function () { return result && result.rollId; }, own: function () { return !!(result && result.own); },
     busy: function () { return mine > 0; },
     rolling: function () { return air > 0; },
     onLand: null, onDie: null,
