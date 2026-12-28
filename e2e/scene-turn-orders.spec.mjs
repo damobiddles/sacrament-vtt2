@@ -15,7 +15,7 @@ test('GM and player change scenes without carrying enemies across, and edited or
  const thorne=Object.values(original.chars).find(c=>c.name==='Thorne'),wisp=Object.values(original.chars).find(c=>c.name==='Wisp'),foe=Object.values(original.cards).find(c=>c.name==='Pit Ghoul');
  const a=[foe.id,wisp.cardId,thorne.cardId];await command(gm,{type:'orderSet',order:a});await command(gm,{type:'turnSet',idx:1});
  const made=await command(gm,{type:'cardCreate',card:{name:'Private prepared enemy',kind:'token',sceneId:second,visible:false,hp:{cur:10,max:10}},addToOrder:true});
- await expect.poll(async()=>ids(await state(gm))).toEqual(a);expect(JSON.stringify(await state(player))).not.toContain(made.result.id);
+ await expect.poll(async()=>ids(await state(gm))).toEqual(a);expect(JSON.stringify(await state(player))).not.toContain('"'+made.result.id+'"');
  await reveal(gm,second);await expect.poll(async()=>(await state(player)).table.scene.id).toBe(second);
  await expect.poll(async()=>ids(await state(gm))).toContain(made.result.id);expect(ids(await state(gm))).not.toContain(foe.id);expect(JSON.stringify(await state(player))).not.toContain('Private prepared enemy');
  const b=[thorne.cardId,made.result.id];await command(gm,{type:'orderSet',order:b});await command(gm,{type:'turnSet',idx:0});
